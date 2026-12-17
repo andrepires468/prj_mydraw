@@ -11,12 +11,16 @@ import type { GalleryRow } from '@/api/posts'
 import { registerBackHandler } from '@/utils/backHandlerStack'
 import type { PostMediaImage } from './post-media'
 
-const ZOOM_MIN = 1
-const ZOOM_MAX = 4
+const ORIGINAL_ZOOM_MIN_RATIO = 0.5
+const ORIGINAL_ZOOM_MAX_RATIO = 1.75
+const DEFAULT_FIT_SCALE = 1
+const SCALE_EPSILON = 0.02
 const SWIPE_THRESHOLD = 48
 const CLICK_MAX_MOVE = 10
 const CLICK_MAX_MS = 460
-const DOUBLE_TAP_MS = 120
+const WHEEL_ZOOM_INTENSITY = 0.002
+const WHEEL_ZOOM_LERP = 0.22
+const WHEEL_ZOOM_STOP_EPS = 0.0006
 
 interface Props {
   images: PostMediaImage[]
@@ -71,7 +75,12 @@ const activeRating = computed<string | null>(() => {
   return typeof r === 'string' && r.trim() !== '' ? r.trim() : null
 })
 
-const isZoomed = computed(() => scale.value > 1.02)
+const isZoomed = computed(
+  () =>
+    Math.abs(scale.value - DEFAULT_FIT_SCALE) >= SCALE_EPSILON
+    || Math.abs(panX.value) >= 1
+    || Math.abs(panY.value) >= 1,
+)
 
 const imageTransform = computed(() => {
   const parts = [
@@ -104,14 +113,45 @@ let panStartX = 0
 let panStartY = 0
 let pinchStartDistance = 0
 let pinchStartScale = 1
-let lastTapTime = 0
+let wheelTargetScale = DEFAULT_FIT_SCALE
+let wheelAnimFrame: number | null = null
+
+function stopWheelZoomAnimation() {
+  if (wheelAnimFrame !== null) {
+    window.cancelAnimationFrame(wheelAnimFrame)
+    wheelAnimFrame = null
+  }
+}
+
+function syncWheelTargetToScale() {
+  wheelTargetScale = scale.value
+}
+
+function stepWheelZoom() {
+  const diff = wheelTargetScale - scale.value
+  if (Math.abs(diff) < WHEEL_ZOOM_STOP_EPS) {
+    applyScale(wheelTargetScale)
+    wheelAnimFrame = null
+    return
+  }
+
+  applyScale(scale.value + diff * WHEEL_ZOOM_LERP)
+  wheelAnimFrame = window.requestAnimationFrame(stepWheelZoom)
+}
+
+function scheduleWheelZoomAnimation() {
+  if (wheelAnimFrame !== null) return
+  wheelAnimFrame = window.requestAnimationFrame(stepWheelZoom)
+}
 
 function resetTransform(animate = false) {
+  stopWheelZoomAnimation()
   isAnimating.value = animate
-  scale.value = ZOOM_MIN
+  scale.value = DEFAULT_FIT_SCALE
   panX.value = 0
   panY.value = 0
   dragX.value = 0
+  syncWheelTargetToScale()
   if (animate) {
     window.setTimeout(() => {
       isAnimating.value = false
@@ -121,7 +161,7 @@ function resetTransform(animate = false) {
 
 function clampPan() {
   const viewport = viewportRef.value
-  if (!viewport || scale.value <= 1) {
+  if (!viewport || scale.value <= DEFAULT_FIT_SCALE + SCALE_EPSILON) {
     panX.value = 0
     panY.value = 0
     return
@@ -156,33 +196,61 @@ function next() {
 
 function isAtDefaultView(): boolean {
   return (
-    scale.value <= 1.02
+    Math.abs(scale.value - DEFAULT_FIT_SCALE) < SCALE_EPSILON
     && Math.abs(panX.value) < 1
     && Math.abs(panY.value) < 1
   )
 }
 
-function computeHeightFitScale(): number {
-  const viewport = viewportRef.value
+/** Fator de escala do fit na tela (1) até 100% do tamanho natural da imagem. */
+function readFitToNaturalScale(): number {
   const img = imageRef.value
-  if (!viewport || !img) return ZOOM_MIN
+  if (!img) return DEFAULT_FIT_SCALE
 
-  const displayedHeight = img.getBoundingClientRect().height
-  if (displayedHeight <= 0) return ZOOM_MIN
+  const { naturalWidth, naturalHeight } = img
+  if (naturalWidth <= 0 || naturalHeight <= 0) return DEFAULT_FIT_SCALE
 
-  const targetScale = viewport.clientHeight / displayedHeight
-  return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale))
+  const rect = img.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return DEFAULT_FIT_SCALE
+
+  const fitWidth = rect.width / scale.value
+  const fitHeight = rect.height / scale.value
+  const scaleX = naturalWidth / fitWidth
+  const scaleY = naturalHeight / fitHeight
+  return Math.max(scaleX, scaleY)
 }
 
-function zoomToMaxHeight(animate = false) {
-  const targetScale = computeHeightFitScale()
-  if (targetScale <= 1.02) return
+function getZoomLimits(): { min: number; max: number } {
+  const naturalAtFit = readFitToNaturalScale()
+  return {
+    min: ORIGINAL_ZOOM_MIN_RATIO * naturalAtFit,
+    max: ORIGINAL_ZOOM_MAX_RATIO * naturalAtFit,
+  }
+}
 
+function clampScale(value: number): number {
+  const { min, max } = getZoomLimits()
+  return Math.max(min, Math.min(max, value))
+}
+
+function applyScale(nextScale: number) {
+  scale.value = clampScale(nextScale)
+  if (scale.value <= DEFAULT_FIT_SCALE + SCALE_EPSILON) {
+    panX.value = 0
+    panY.value = 0
+  } else {
+    clampPan()
+  }
+}
+
+function zoomToNatural100(animate = false) {
+  const targetScale = readFitToNaturalScale()
+  if (Math.abs(targetScale - DEFAULT_FIT_SCALE) < SCALE_EPSILON) return
+
+  stopWheelZoomAnimation()
+  syncWheelTargetToScale()
   isAnimating.value = animate
-  scale.value = targetScale
-  panX.value = 0
-  panY.value = 0
-  clampPan()
+  applyScale(targetScale)
 
   if (animate) {
     window.setTimeout(() => {
@@ -191,28 +259,48 @@ function zoomToMaxHeight(animate = false) {
   }
 }
 
-function toggleDoubleClickZoom() {
+function toggleClickZoom() {
   if (!isAtDefaultView()) {
     resetTransform(true)
     return
   }
-  zoomToMaxHeight(true)
+  zoomToNatural100(true)
 }
 
-function registerTap() {
-  const now = Date.now()
-  if (now - lastTapTime <= DOUBLE_TAP_MS) {
-    lastTapTime = 0
-    toggleDoubleClickZoom()
-    return
+function tryToggleZoomFromPointerUp(
+  moved: number,
+  elapsed: number,
+  gesture: typeof gestureMode,
+) {
+  if (gesture === 'pinch') return
+  if (moved > CLICK_MAX_MOVE || elapsed > CLICK_MAX_MS) return
+  toggleClickZoom()
+}
+
+function normalizeWheelDelta(event: WheelEvent): number {
+  let { deltaY } = event
+  if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+    deltaY *= 16
+  } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+    const viewport = viewportRef.value
+    deltaY *= viewport?.clientHeight ?? 480
   }
-  lastTapTime = now
+  return deltaY
 }
 
-function onImageDoubleClick(event: MouseEvent) {
+function onWheel(event: WheelEvent) {
+  if (activeFailed.value || !imageRef.value) return
   event.preventDefault()
-  lastTapTime = 0
-  toggleDoubleClickZoom()
+  isAnimating.value = false
+
+  if (wheelAnimFrame === null) {
+    syncWheelTargetToScale()
+  }
+
+  const deltaY = normalizeWheelDelta(event)
+  const factor = Math.exp(-deltaY * WHEEL_ZOOM_INTENSITY)
+  wheelTargetScale = clampScale(wheelTargetScale * factor)
+  scheduleWheelZoomAnimation()
 }
 
 function finishSwipe() {
@@ -232,6 +320,9 @@ function finishSwipe() {
 
 function onPointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
+
+  stopWheelZoomAnimation()
+  syncWheelTargetToScale()
 
   viewportRef.value?.setPointerCapture(event.pointerId)
   activePointers.set(event.pointerId, {
@@ -275,16 +366,7 @@ function onPointerMove(event: PointerEvent) {
     const dist = distance(pts[0], pts[1])
     if (pinchStartDistance <= 0) return
     const ratio = dist / pinchStartDistance
-    scale.value = Math.max(
-      ZOOM_MIN,
-      Math.min(ZOOM_MAX, pinchStartScale * ratio),
-    )
-    if (scale.value <= 1.02) {
-      panX.value = 0
-      panY.value = 0
-    } else {
-      clampPan()
-    }
+    applyScale(pinchStartScale * ratio)
     return
   }
 
@@ -339,21 +421,10 @@ function onPointerUp(event: PointerEvent) {
       finishSwipe()
     } else {
       dragX.value = 0
-      if (
-        moved <= CLICK_MAX_MOVE
-        && elapsed <= CLICK_MAX_MS
-        && event.pointerType !== 'mouse'
-      ) {
-        registerTap()
-      }
+      tryToggleZoomFromPointerUp(moved, elapsed, gestureMode)
     }
-  } else if (
-    gestureMode !== 'pinch'
-    && moved <= CLICK_MAX_MOVE
-    && elapsed <= CLICK_MAX_MS
-    && event.pointerType !== 'mouse'
-  ) {
-    registerTap()
+  } else {
+    tryToggleZoomFromPointerUp(moved, elapsed, gestureMode)
   }
 
   gestureMode = 'none'
@@ -408,7 +479,6 @@ watch(
 
 watch(current, () => {
   resetTransform()
-  lastTapTime = 0
 })
 
 onMounted(() => {
@@ -420,6 +490,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopWheelZoomAnimation()
   unregisterBack?.()
   document.body.style.overflow = previousOverflow
   document.removeEventListener('keydown', handleKeydown, true)
@@ -452,6 +523,7 @@ onBeforeUnmount(() => {
             @pointermove="onPointerMove"
             @pointerup="onPointerUp"
             @pointercancel="onPointerCancel"
+            @wheel.prevent="onWheel"
           >
             <img
               v-if="activeImage && !activeFailed"
@@ -469,7 +541,6 @@ onBeforeUnmount(() => {
               }"
               draggable="false"
               @error="onError(activeImage.id)"
-              @dblclick="onImageDoubleClick"
             />
             <div v-else class="post-picture-viewer__placeholder">
               <MaterialIcon name="broken_image" />

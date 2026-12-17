@@ -1,0 +1,72 @@
+@layer components {
+  .image-search-card {
+    @apply relative overflow-hidden rounded-xl bg-surface-container-low shadow-sm;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  .image-search-card:hover {
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-2px);
+  }
+
+  .image-search-card__image-btn {
+    @apply block w-full h-full p-0 border-0 bg-transparent cursor-pointer rounded-xl;
+    outline-offset: 4px;
+  }
+
+  .image-search-card__image-btn:focus-visible {
+    outline: 2px solid theme('colors.primary');
+  }
+
+  .image-search-card__media {
+    @apply relative overflow-hidden rounded-xl bg-surface-container;
+    height: 320px;
+    max-height: 320px;
+  }
+
+  .image-search-card__image {
+    @apply w-full h-full object-cover rounded-xl transition-transform duration-500;
+    display: block;
+  }
+
+  .image-search-card:hover .image-search-card__image {
+    transform: scale(1.04);
+  }
+
+  .image-search-card__placeholder {
+    @apply absolute inset-0 flex flex-col items-center justify-center gap-2
+      bg-surface-container text-on-surface-variant text-xs;
+  }
+
+  .image-search-card__post-btn {
+    @apply absolute top-3 right-3 z-[2] flex items-center gap-1.5 px-3 py-1.5 rounded-lg
+      text-xs font-medium text-on-primary bg-primary/90 backdrop-blur-sm
+      shadow-sm transition-colors;
+  }
+
+  .image-search-card__post-btn:hover {
+    @apply bg-primary;
+  }
+
+  .image-search-card__footer {
+    @apply flex items-center gap-3 px-4 py-3;
+  }
+
+  .image-search-card__avatar {
+    @apply flex shrink-0 items-center justify-center w-9 h-9 rounded-full
+      bg-surface-container-high text-on-surface-variant text-sm font-semibold
+      overflow-hidden;
+  }
+
+  .image-search-card__avatar-img {
+    @apply w-full h-full object-cover;
+  }
+
+  .image-search-card__avatar-fallback {
+    line-height: 1;
+  }
+
+  .image-search-card__title {
+    @apply text-sm font-semibold text-on-surface line-clamp-2;
+  }
+}

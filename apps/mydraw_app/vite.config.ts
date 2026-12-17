@@ -88,6 +88,7 @@ export default defineConfig(({ mode }) => {
           './src/App.vue',
           './src/router/index.ts',
           './src/views/GalleryView.vue',
+          './src/views/ImagesView.vue',
           './src/components/layout/*.vue',
           './src/components/gallery/*.vue',
           './src/components/common/{AppModal,MaterialIcon}.vue',

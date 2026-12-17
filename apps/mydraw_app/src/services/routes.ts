@@ -20,6 +20,9 @@ export const routes = {
     list: '/drawings',
     one: (id: number) => `/drawings/${id}`,
   },
+  gallery: {
+    search: '/gallery/search',
+  },
   posts: {
     list: '/posts',
     one: (id: number | string) => `/posts/${id}`,

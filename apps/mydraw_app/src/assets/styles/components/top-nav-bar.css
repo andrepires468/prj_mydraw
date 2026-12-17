@@ -55,26 +55,6 @@
     @apply flex items-center gap-4;
   }
 
-  .top-nav-bar__search {
-    @apply hidden sm:flex items-center bg-surface-container-low px-4 py-2 rounded-full w-64 transition-all;
-  }
-
-  .top-nav-bar__search:focus-within {
-    @apply bg-surface-container-high;
-  }
-
-  .top-nav-bar__search-input {
-    @apply bg-transparent border-none text-sm ml-2 w-full;
-  }
-
-  .top-nav-bar__search-input:focus {
-    @apply ring-0 outline-none shadow-none;
-  }
-
-  .top-nav-bar__search-input::placeholder {
-    color: var(--nav-search-placeholder);
-  }
-
   .top-nav-bar__actions {
     @apply flex items-center gap-2;
   }

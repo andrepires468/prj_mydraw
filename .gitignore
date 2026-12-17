@@ -12,10 +12,9 @@ Thumbs.db
 # ==============================================================================
 # Ambiente
 # ==============================================================================
-.env
-.env.local
-.env.*.local
+.env*
 !.env.example
+!.env.mobile.example
 
 # ==============================================================================
 # Docker / volumes locais
@@ -54,7 +53,6 @@ apps/mydraw_app/coverage/
 
 # Capacitor (apps/mydraw_app) — gerado por `cap sync` / build nativo
 # Projetos android/ e ios/ são versionados; abaixo só o que não deve ir pro git.
-apps/mydraw_app/.env.mobile
 apps/mydraw_app/android/.gradle/
 apps/mydraw_app/android/local.properties
 apps/mydraw_app/android/capacitor-cordova-android-plugins/

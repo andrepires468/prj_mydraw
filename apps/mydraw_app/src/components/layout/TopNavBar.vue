@@ -7,7 +7,6 @@ import { registerBackHandler } from '@/utils/backHandlerStack'
 
 const auth = useAuthStore()
 const route = useRoute()
-const searchQuery = ref('')
 
 const galleryNavActive = computed(() =>
   [
@@ -16,6 +15,10 @@ const galleryNavActive = computed(() =>
     'gallery-published-post',
     'gallery-drafts-post',
   ].includes(route.name as string),
+)
+
+const imagesNavActive = computed(() =>
+  ['images', 'images-post'].includes(route.name as string),
 )
 
 const menuOpen = ref(false)
@@ -51,6 +54,11 @@ const primaryNavLinks = computed(() => {
       to: '/gallery/published',
       label: 'Gallery',
       isActive: galleryNavActive.value,
+    },
+    {
+      to: '/images',
+      label: 'Images',
+      isActive: imagesNavActive.value,
     },
   ]
 
@@ -198,16 +206,6 @@ const userInitial = computed(() => {
       </div>
 
       <div class="top-nav-bar__right">
-        <div class="top-nav-bar__search">
-          <MaterialIcon name="search" size="1.125rem" />
-          <input
-            v-model="searchQuery"
-            type="text"
-            class="top-nav-bar__search-input"
-            placeholder="Search gallery..."
-          />
-        </div>
-
         <div class="top-nav-bar__actions">
           <RouterLink
             v-if="auth.isAdmin"

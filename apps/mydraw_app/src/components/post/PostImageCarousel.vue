@@ -58,12 +58,16 @@ const isFullscreen = computed(() => props.variant === 'fullscreen')
 
 watch(
   () => props.images,
-  () => {
-    internalIndex.value = 0
-    if (props.currentIndex !== undefined) {
-      emit('update:currentIndex', 0)
-    }
+  (nextImages) => {
     failedIds.value = new Set()
+    if (props.currentIndex !== undefined) {
+      const max = Math.max(0, nextImages.length - 1)
+      if (props.currentIndex > max) {
+        emit('update:currentIndex', max)
+      }
+      return
+    }
+    internalIndex.value = 0
   },
 )
 

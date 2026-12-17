@@ -21,6 +21,7 @@ const GalleryPostModalRoute: Component = defineComponent({
 })
 
 const GalleryView = () => import('@/views/GalleryView.vue')
+const ImagesView = () => import('@/views/ImagesView.vue')
 const LoginView = () => import('@/views/LoginView.vue')
 const ProfileEditView = () => import('@/views/ProfileEditView.vue')
 const EditPostView = () => import('@/views/EditPostView.vue')
@@ -77,6 +78,20 @@ export const router = createRouter({
       name: 'gallery-published-reorder',
       component: PostReorderView,
       meta: { adminOnly: true },
+    },
+    {
+      path: '/images',
+      name: 'images',
+      component: ImagesView,
+      meta: { public: true },
+      children: [
+        {
+          path: 'post/:id(\\d+)',
+          name: 'images-post',
+          component: GalleryPostModalRoute,
+          meta: { public: true },
+        },
+      ],
     },
     {
       path: '/posts/:id(\\d+)',

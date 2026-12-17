@@ -33,6 +33,11 @@ import GalleryCard, {
 import LoadingIndicator from '@/components/gallery/LoadingIndicator.vue'
 import type { GallerySort } from '@/components/gallery/types'
 import AppModal from '@/components/common/AppModal.vue'
+import BackToTopButton from '@/components/layout/BackToTopButton.vue'
+import {
+  GALLERY_PAGE_INITIAL,
+  GALLERY_PAGE_MORE,
+} from '@/constants/galleryPagination'
 
 interface PostCard {
   id: number
@@ -44,8 +49,6 @@ interface PostCard {
   isDraft: boolean
 }
 
-const GALLERY_PAGE_INITIAL = 10
-const GALLERY_PAGE_MORE = 12
 const GALLERY_SORT_STORAGE_KEY = 'mydraw:gallery-sort:v1'
 const LEGACY_GALLERY_LIST_CACHE_PREFIX = 'mydraw:gallery-cache:'
 
@@ -482,5 +485,7 @@ onUnmounted(() => {
     />
 
     <RouterView class="hidden" aria-hidden="true" />
+
+    <BackToTopButton />
   </main>
 </template>

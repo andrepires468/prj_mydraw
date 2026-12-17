@@ -44,7 +44,7 @@
   }
 
   .post-picture-viewer__image--zoomed {
-    cursor: grab;
+    cursor: zoom-out;
   }
 
   .post-picture-viewer__image--zoomed:active {

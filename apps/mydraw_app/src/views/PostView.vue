@@ -37,12 +37,15 @@ interface Props {
   embedded?: boolean
   /** Dados já carregados (ex.: lista da galeria); evita GET da API `GET /posts/:id`. */
   initialPost?: PostRow | null
+  /** Abre o carrossel/lista na imagem da galeria com este id. */
+  initialGalleryImageId?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
   postId: undefined,
   embedded: false,
   initialPost: undefined,
+  initialGalleryImageId: undefined,
 })
 
 const emit = defineEmits<{
@@ -181,6 +184,7 @@ async function load(id: number | string) {
   post.value = null
   try {
     post.value = await getPost(id)
+    applyInitialGalleryImageIndex()
   } catch (err: unknown) {
     error.value = err instanceof Error ? err.message : 'Unknown error'
   } finally {
@@ -202,6 +206,18 @@ watch(mediaViewMode, (mode) => {
   window.localStorage.setItem(MEDIA_VIEW_MODE_STORAGE_KEY, mode)
 })
 
+function applyInitialGalleryImageIndex(): void {
+  const targetId = props.initialGalleryImageId
+  if (targetId == null || images.value.length === 0) return
+  mediaViewMode.value = 'carousel'
+  const idx = images.value.findIndex(
+    (img) => Number(img.id) === Number(targetId),
+  )
+  if (idx >= 0) {
+    mediaCurrentIndex.value = idx
+  }
+}
+
 watch(
   [resolvedPostId, () => props.initialPost],
   ([id, initial]) => {
@@ -215,11 +231,20 @@ watch(
       post.value = initial
       error.value = null
       loading.value = false
+      applyInitialGalleryImageIndex()
       return
     }
     void load(id as string)
   },
   { immediate: true },
+)
+
+watch(
+  [images, () => props.initialGalleryImageId, post],
+  () => {
+    applyInitialGalleryImageIndex()
+  },
+  { flush: 'post' },
 )
 </script>
 

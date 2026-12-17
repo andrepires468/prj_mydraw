@@ -27,6 +27,9 @@ const routerViewKey = computed(() => {
   if (n === 'gallery-drafts' || n === 'gallery-drafts-post') {
     return 'gallery-drafts-view'
   }
+  if (n === 'images' || n === 'images-post') {
+    return 'images-view'
+  }
   return route.path
 })
 

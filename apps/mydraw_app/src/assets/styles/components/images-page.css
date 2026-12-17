@@ -1,0 +1,23 @@
+@layer components {
+  .images-page__toolbar {
+    @apply flex flex-col gap-4 mb-8 sm:flex-row sm:items-center sm:justify-between;
+  }
+
+  .images-page__search-wrap {
+    @apply flex flex-1 max-w-xl items-center gap-2 px-4 py-2.5 rounded-xl
+      bg-surface-container border border-outline-variant/40;
+  }
+
+  .images-page__search-input {
+    @apply flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant
+      outline-none border-none min-w-0;
+  }
+
+  .images-page__hint {
+    @apply mb-6 text-sm text-on-surface-variant;
+  }
+
+  .images-page__empty {
+    @apply mb-6 text-sm text-on-surface-variant italic;
+  }
+}

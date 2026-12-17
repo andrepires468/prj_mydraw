@@ -1,0 +1,7 @@
+@import './components/masonry-grid.css';
+@import './components/image-search-card.css';
+@import './components/images-page.css';
+@import './components/gallery-filters.css';
+@import './components/post-picture-viewer.css';
+
+@tailwind components;

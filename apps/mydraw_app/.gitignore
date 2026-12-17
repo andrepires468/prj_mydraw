@@ -10,8 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-.env.mobile
-.env.mobile.local
+.env*
 !.env.mobile.example
 
 # Vite / TypeScript (gerados localmente)

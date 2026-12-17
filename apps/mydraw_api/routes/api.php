@@ -29,6 +29,11 @@ $router->group(['prefix' => 'v1'], function () use ($router) {
     // Perfil público do editor (admin)
     $router->get('/editor/profile', 'EditorProfileController@show');
 
+    // Busca de imagens por metadata_raw (público)
+    $router->group(['prefix' => 'gallery', 'middleware' => 'auth.jwt.optional'], function () use ($router) {
+        $router->get('/search', 'GallerySearchController@index');
+    });
+
     // Galeria de desenhos
     $router->group(['prefix' => 'drawings'], function () use ($router) {
         // Públicas

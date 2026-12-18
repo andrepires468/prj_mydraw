@@ -1,5 +1,6 @@
 @import './components/create-post-page.css';
 @import './components/post-export-page.css';
 @import './components/post-form-field.css';
+@import './components/post-picture-viewer.css';
 
 @tailwind components;

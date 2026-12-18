@@ -15,6 +15,11 @@ use ZipArchive;
 
 class PostExportService
 {
+    public function __construct(
+        private readonly ImageExportMetadataStripper $metadataStripper,
+    ) {
+    }
+
     public function exportImages(Request $request, int $postId): BinaryFileResponse
     {
         $this->ensureAuthenticatedAdmin($request);
@@ -25,6 +30,8 @@ class PostExportService
         }
 
         $images = $this->resolveExportImages($post, $request->input('gallery_ids', []));
+        $stripMetadata = $this->requestBoolean($request, 'strip_metadata');
+        $stripPrompts = !$stripMetadata && $this->requestBoolean($request, 'strip_prompts');
 
         $disk = Storage::disk('s3');
         $tmpRoot = storage_path('app/tmp/post-export');
@@ -56,7 +63,13 @@ class PostExportService
                     $usedNames,
                 );
                 $targetPath = $stagingDir . DIRECTORY_SEPARATOR . $entryName;
-                file_put_contents($targetPath, $disk->get($key));
+                $binary = $disk->get($key);
+                if ($stripMetadata) {
+                    $binary = $this->metadataStripper->strip($binary);
+                } elseif ($stripPrompts) {
+                    $binary = $this->metadataStripper->stripPrompts($binary);
+                }
+                file_put_contents($targetPath, $binary);
             }
 
             $downloadName = $this->downloadFilename($post);
@@ -203,6 +216,25 @@ class PostExportService
         }
 
         @rmdir($dir);
+    }
+
+    private function requestBoolean(Request $request, string $key): bool
+    {
+        $raw = $request->input($key, false);
+        if (is_bool($raw)) {
+            return $raw;
+        }
+        if (is_string($raw)) {
+            $normalized = strtolower(trim($raw));
+            if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+            if (in_array($normalized, ['0', 'false', 'no', 'off', ''], true)) {
+                return false;
+            }
+        }
+
+        return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
     }
 
     private function ensureAuthenticatedAdmin(Request $request): User

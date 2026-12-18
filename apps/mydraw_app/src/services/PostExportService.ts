@@ -40,14 +40,27 @@ async function parseExportErrorBlob(blob: Blob): Promise<Error> {
   }
 }
 
+export interface PostExportOptions {
+  stripMetadata?: boolean
+  stripPrompts?: boolean
+}
+
 export async function exportPostImages(
   postId: number,
   galleryIds: number[],
+  options: PostExportOptions = {},
 ): Promise<PostExportResult> {
+  const stripMetadata = options.stripMetadata === true
+  const stripPrompts =
+    !stripMetadata && options.stripPrompts === true
   try {
     const response = await http.post<Blob>(
       routes.posts.export(postId),
-      { gallery_ids: galleryIds },
+      {
+        gallery_ids: galleryIds,
+        strip_metadata: stripMetadata,
+        strip_prompts: stripPrompts,
+      },
       {
         responseType: 'blob',
         timeout: 600_000,

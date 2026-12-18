@@ -15,8 +15,10 @@ class PostExportController extends Controller
     public function exportImages(Request $request, int $id): BinaryFileResponse
     {
         $this->validate($request, [
-            'gallery_ids'   => 'required|array|min:1',
-            'gallery_ids.*' => 'integer|distinct|min:1',
+            'gallery_ids'     => 'required|array|min:1',
+            'gallery_ids.*'   => 'integer|distinct|min:1',
+            'strip_metadata'  => 'sometimes|boolean',
+            'strip_prompts'   => 'sometimes|boolean',
         ]);
 
         return $this->postExportService->exportImages($request, $id);

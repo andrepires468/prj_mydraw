@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { getPost, type GalleryRow, type PostRow } from '@/api/posts'
 import MaterialIcon from '@/components/common/MaterialIcon.vue'
 import PostExportImageCard from '@/components/post/PostExportImageCard.vue'
+import PostPictureViewerModal from '@/components/post/PostPictureViewerModal.vue'
+import type { PostMediaImage } from '@/components/post/post-media'
 import LoadingIndicator from '@/components/gallery/LoadingIndicator.vue'
 import {
   exportPostImages,
@@ -24,7 +26,23 @@ const loading = ref(false)
 const loadError = ref<string | null>(null)
 const exportError = ref<string | null>(null)
 const exporting = ref(false)
+const stripMetadata = ref(false)
+const stripPrompts = ref(false)
+
+watch(stripMetadata, (enabled) => {
+  if (enabled) {
+    stripPrompts.value = false
+  }
+})
+
+watch(stripPrompts, (enabled) => {
+  if (enabled) {
+    stripMetadata.value = false
+  }
+})
 const selectedIds = ref<Set<number>>(new Set())
+const pictureViewerOpen = ref(false)
+const pictureViewerIndex = ref(0)
 
 const resolvedPostId = computed(() => {
   if (props.postId !== undefined && props.postId !== null) {
@@ -134,7 +152,10 @@ async function runExport() {
     const galleryIds = sortedImages.value
       .filter((img) => selectedIds.value.has(img.id))
       .map((img) => img.id)
-    const { blob, filename } = await exportPostImages(postId, galleryIds)
+    const { blob, filename } = await exportPostImages(postId, galleryIds, {
+      stripMetadata: stripMetadata.value,
+      stripPrompts: stripPrompts.value,
+    })
     triggerBrowserDownload(blob, filename)
   } catch (err: unknown) {
     exportError.value =
@@ -146,6 +167,33 @@ async function runExport() {
 
 function thumbUrl(img: GalleryRow): string {
   return img.thumbs?.['180x180'] ?? img.url ?? ''
+}
+
+const pictureViewerImages = computed<PostMediaImage[]>(() =>
+  sortedImages.value.map((img) => ({
+    id: img.id,
+    url: img.url ?? '',
+    thumbUrl: thumbUrl(img),
+  })),
+)
+
+const pictureViewerGalleryRows = computed<(GalleryRow | null)[]>(() =>
+  sortedImages.value.map((row) => row),
+)
+
+const pictureViewerAltText = computed(
+  () => post.value?.title?.trim() || 'Post image',
+)
+
+function openPictureViewer(index: number) {
+  if (exporting.value) return
+  if (index < 0 || index >= pictureViewerImages.value.length) return
+  pictureViewerIndex.value = index
+  pictureViewerOpen.value = true
+}
+
+function closePictureViewer() {
+  pictureViewerOpen.value = false
 }
 </script>
 
@@ -242,6 +290,7 @@ function thumbUrl(img: GalleryRow): string {
               :selected="isSelected(img.id)"
               :disabled="exporting"
               @toggle="toggleSelection(img.id)"
+              @preview="openPictureViewer(index)"
             />
           </div>
         </section>
@@ -253,9 +302,51 @@ function thumbUrl(img: GalleryRow): string {
               {{
                 selectedCount === 0
                   ? 'Select at least one image to enable export.'
-                  : `${selectedCount} image${selectedCount === 1 ? '' : 's'} will be packed into a ZIP at full resolution.`
+                  : `${selectedCount} image${selectedCount === 1 ? '' : 's'} will be packed into a ZIP at full resolution${
+                      stripMetadata
+                        ? ' without embedded creation metadata'
+                        : stripPrompts
+                          ? ' with prompts removed from embedded SD data'
+                          : ''
+                    }.`
               }}
             </p>
+            <label class="post-export-aside__option">
+              <input
+                v-model="stripMetadata"
+                type="checkbox"
+                class="post-export-aside__checkbox"
+                :disabled="exporting"
+              />
+              <span class="post-export-aside__option-copy">
+                <span class="post-export-aside__option-title">
+                  Remove embedded image metadata
+                </span>
+                <span class="post-export-aside__option-hint">
+                  Strips prompts, model info, and similar data from the exported
+                  files only. Original images and database records are not
+                  changed.
+                </span>
+              </span>
+            </label>
+            <label class="post-export-aside__option">
+              <input
+                v-model="stripPrompts"
+                type="checkbox"
+                class="post-export-aside__checkbox"
+                :disabled="exporting"
+              />
+              <span class="post-export-aside__option-copy">
+                <span class="post-export-aside__option-title">
+                  Remove positive and negative prompts only
+                </span>
+                <span class="post-export-aside__option-hint">
+                  Clears prompt text from Stable Diffusion PNG embeddings while
+                  keeping model, sampler, steps, seed, and similar fields.
+                  Original files and database records are not changed.
+                </span>
+              </span>
+            </label>
             <button
               type="button"
               class="post-export-aside__export-btn"
@@ -284,6 +375,16 @@ function thumbUrl(img: GalleryRow): string {
       <div class="post-export-page__overlay-spinner" aria-hidden="true" />
       <p class="post-export-page__overlay-label">Preparing archive…</p>
     </div>
+
+    <PostPictureViewerModal
+      v-if="pictureViewerOpen && pictureViewerImages.length > 0"
+      v-model:current-index="pictureViewerIndex"
+      :images="pictureViewerImages"
+      :gallery-rows="pictureViewerGalleryRows"
+      :alt-text="pictureViewerAltText"
+      :initial-index="pictureViewerIndex"
+      @close="closePictureViewer"
+    />
   </main>
 </template>
 

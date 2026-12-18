@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialIcon from '@/components/common/MaterialIcon.vue'
+
 interface Props {
   index: number
   thumbUrl: string
@@ -13,35 +15,52 @@ withDefaults(defineProps<Props>(), {
 
 defineEmits<{
   toggle: []
+  preview: []
 }>()
 </script>
 
 <template>
-  <button
-    type="button"
+  <div
     class="post-export-card"
-    :class="{ 'post-export-card--selected': selected }"
-    :disabled="disabled"
-    :aria-pressed="selected"
-    :aria-label="`Image ${index + 1}, ${selected ? 'selected' : 'not selected'}`"
-    @click="$emit('toggle')"
+    :class="{
+      'post-export-card--selected': selected,
+      'post-export-card--disabled': disabled,
+    }"
   >
-    <img
-      class="post-export-card__image"
-      :src="thumbUrl"
-      :alt="altText"
-      loading="lazy"
-      draggable="false"
-    />
-    <span
-      class="post-export-card__check"
-      :class="{ 'post-export-card__check--on': selected }"
-      aria-hidden="true"
+    <button
+      type="button"
+      class="post-export-card__select"
+      :disabled="disabled"
+      :aria-pressed="selected"
+      :aria-label="`Image ${index + 1}, ${selected ? 'selected' : 'not selected'}`"
+      @click="$emit('toggle')"
     >
-      <span class="material-symbols-outlined">
-        {{ selected ? 'check_box' : 'check_box_outline_blank' }}
+      <img
+        class="post-export-card__image"
+        :src="thumbUrl"
+        :alt="altText"
+        loading="lazy"
+        draggable="false"
+      />
+      <span
+        class="post-export-card__check"
+        :class="{ 'post-export-card__check--on': selected }"
+        aria-hidden="true"
+      >
+        <span class="material-symbols-outlined">
+          {{ selected ? 'check_box' : 'check_box_outline_blank' }}
+        </span>
       </span>
-    </span>
-    <span class="post-export-card__badge">{{ index + 1 }}</span>
-  </button>
+      <span class="post-export-card__badge">{{ index + 1 }}</span>
+    </button>
+    <button
+      type="button"
+      class="post-export-card__view"
+      :disabled="disabled"
+      aria-label="View fullscreen"
+      @click="$emit('preview')"
+    >
+      <MaterialIcon name="open_in_full" size="1.125rem" />
+    </button>
+  </div>
 </template>

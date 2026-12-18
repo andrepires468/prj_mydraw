@@ -48,14 +48,12 @@
     @apply relative overflow-hidden rounded-xl bg-surface-container-low;
     aspect-ratio: 1 / 1;
     border: 2px solid transparent;
-    padding: 0;
-    cursor: pointer;
     transition:
       border-color 0.15s ease,
       box-shadow 0.15s ease;
   }
 
-  .post-export-card:hover:not(:disabled) {
+  .post-export-card:hover:not(.post-export-card--disabled) {
     @apply border-primary/40;
   }
 
@@ -64,13 +62,50 @@
     box-shadow: 0 0 0 1px theme('colors.primary / 25%');
   }
 
-  .post-export-card:disabled {
+  .post-export-card--disabled {
     cursor: not-allowed;
     opacity: 0.55;
   }
 
+  .post-export-card__select {
+    @apply relative block w-full h-full p-0 m-0 border-0 bg-transparent cursor-pointer;
+    aspect-ratio: 1 / 1;
+  }
+
+  .post-export-card--disabled .post-export-card__select {
+    cursor: not-allowed;
+  }
+
   .post-export-card__image {
     @apply w-full h-full object-cover block;
+  }
+
+  .post-export-card__view {
+    @apply absolute bottom-2 right-2 z-[2] flex items-center justify-center rounded-full p-2 text-white transition-opacity transition-transform;
+    border: none;
+    cursor: pointer;
+    background-color: var(--queue-progress-bg);
+    opacity: 0;
+  }
+
+  .post-export-card:hover .post-export-card__view,
+  .post-export-card:focus-within .post-export-card__view {
+    opacity: 1;
+  }
+
+  .post-export-card__view:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+
+  .post-export-card__view:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+    transform: none;
+  }
+
+  .post-export-card--disabled .post-export-card__view {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .post-export-card__check {
@@ -104,6 +139,39 @@
 
   .post-export-aside__summary {
     @apply text-sm text-on-surface leading-snug;
+  }
+
+  .post-export-aside__option {
+    @apply flex items-start gap-3 cursor-pointer select-none;
+  }
+
+  .post-export-aside__option:has(.post-export-aside__checkbox:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .post-export-aside__checkbox {
+    @apply mt-0.5 shrink-0 rounded border-outline-variant;
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: theme('colors.primary');
+    cursor: pointer;
+  }
+
+  .post-export-aside__checkbox:disabled {
+    cursor: not-allowed;
+  }
+
+  .post-export-aside__option-copy {
+    @apply flex flex-col gap-1 min-w-0;
+  }
+
+  .post-export-aside__option-title {
+    @apply text-sm font-semibold text-on-surface leading-snug;
+  }
+
+  .post-export-aside__option-hint {
+    @apply text-xs text-on-surface-variant leading-snug;
   }
 
   .post-export-aside__export-btn {
@@ -150,6 +218,30 @@
     @apply w-12 h-12 rounded-full animate-spin;
     border: 4px solid theme('colors.surface-container-high');
     border-top-color: theme('colors.primary');
+  }
+
+  /* Overlay badges reused by PostPictureViewerModal on this route */
+  .post-view__image-rating {
+    @apply inline-flex items-center font-bold px-2.5 py-1 rounded-full;
+    font-size: 12px;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background-color: rgb(var(--color-error-dim) / 0.92);
+    border: 1px solid rgb(var(--color-error) / 48%);
+    backdrop-filter: blur(6px);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 28%),
+      inset 0 1px 0 rgb(255 255 255 / 14%);
+  }
+
+  .post-view__counter {
+    @apply text-xs font-semibold px-2.5 py-1 rounded-full;
+    background-color: var(--overlay-badge-bg);
+    color: #fff;
+    letter-spacing: 0.03em;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
   }
 
   .post-export-page__overlay-label {

@@ -225,6 +225,31 @@ class ImageMetadataExtractor
     }
 
     /**
+     * Remove apenas prompt positivo/negativo, preservando linha de parâmetros (modelo, seed, etc.).
+     */
+    public function redactA1111Prompts(string $full): ?string
+    {
+        $parsed = $this->parseA1111Parameters($full);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $paramsLine = $parsed['metadata_raw']['params_line'] ?? '';
+        if (!is_string($paramsLine) || trim($paramsLine) === '') {
+            return null;
+        }
+
+        $normalized = str_replace(["\r\n", "\r"], "\n", $full);
+        $hadNegative = (bool) preg_match('/\bNegative prompt:\s*/i', $normalized);
+
+        if ($hadNegative) {
+            return "\n\nNegative prompt: \n".$paramsLine;
+        }
+
+        return $paramsLine;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function parseParameterKeyValues(string $paramsLine): array

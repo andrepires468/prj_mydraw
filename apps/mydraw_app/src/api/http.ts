@@ -66,10 +66,22 @@ http.interceptors.request.use((config) => {
   return config
 })
 
+function isBinaryResponseBody(data: unknown): boolean {
+  return (
+    typeof Blob !== 'undefined'
+    && data instanceof Blob
+  ) || data instanceof ArrayBuffer
+}
+
 http.interceptors.response.use(
   (response) => {
-    if (response.data !== null && typeof response.data === 'object') {
-      response.data = rewriteStorageUrlsInData(response.data)
+    const { data } = response
+    if (
+      data !== null
+      && typeof data === 'object'
+      && !isBinaryResponseBody(data)
+    ) {
+      response.data = rewriteStorageUrlsInData(data)
     }
     return response
   },

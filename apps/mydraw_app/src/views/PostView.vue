@@ -178,6 +178,19 @@ function goEditPost() {
   })
 }
 
+const canExportPost = computed(
+  () => authStore.isAdmin && images.value.length > 0,
+)
+
+function goExportPost() {
+  const id = post.value?.id
+  if (id == null) return
+  router.push({
+    name: 'post-export',
+    params: { post_id: String(id) },
+  })
+}
+
 async function load(id: number | string) {
   loading.value = true
   error.value = null
@@ -318,16 +331,34 @@ watch(
       :class="{ 'post-view__layout--list-only': mediaViewMode === 'list' }"
     >
       <section class="post-view__media-wrapper">
-        <div v-if="images.length > 1" class="post-view__media-toolbar">
-          <PostViewModeToggle v-model="mediaViewMode" />
+        <div
+          v-if="images.length > 1 || canExportPost"
+          class="post-view__media-toolbar"
+        >
+          <div class="post-view__media-toolbar-start">
+            <PostViewModeToggle
+              v-if="images.length > 1"
+              v-model="mediaViewMode"
+            />
+            <button
+              v-if="images.length > 1"
+              type="button"
+              class="post-view__present-btn"
+              aria-label="Start slideshow presentation"
+              @click="openPresentation"
+            >
+              <MaterialIcon name="slideshow" size="1rem" />
+              <span>Presentation</span>
+            </button>
+          </div>
           <button
+            v-if="canExportPost"
             type="button"
-            class="post-view__present-btn"
-            aria-label="Start slideshow presentation"
-            @click="openPresentation"
+            class="post-view__present-btn post-view__export-btn"
+            @click="goExportPost"
           >
-            <MaterialIcon name="slideshow" size="1rem" />
-            <span>Presentation</span>
+            <MaterialIcon name="archive" size="1rem" />
+            <span>Post export</span>
           </button>
         </div>
 

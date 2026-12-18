@@ -42,6 +42,7 @@ defineEmits<{
         Reorder images
       </button>
       <button
+        v-if="!asideSummarized"
         type="button"
         class="post-metadata__secondary"
         :disabled="actionsLocked || aiDisabled"

@@ -77,7 +77,15 @@
   }
 
   .post-view__media-toolbar {
-    @apply flex flex-wrap items-center gap-2 self-start;
+    @apply flex flex-wrap items-center gap-2 self-start w-full justify-between;
+  }
+
+  .post-view__media-toolbar-start {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .post-view__export-btn {
+    @apply ml-auto;
   }
 
   .post-view__media-mode {

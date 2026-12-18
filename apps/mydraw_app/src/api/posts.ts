@@ -4,3 +4,4 @@
 export * from '@/services/PostService'
 export * from '@/services/CreatePostService'
 export * from '@/services/EditPostService'
+export * from '@/services/PostExportService'

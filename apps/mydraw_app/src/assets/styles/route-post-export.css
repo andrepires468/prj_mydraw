@@ -1,0 +1,5 @@
+@import './components/create-post-page.css';
+@import './components/post-export-page.css';
+@import './components/post-form-field.css';
+
+@tailwind components;

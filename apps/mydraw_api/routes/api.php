@@ -56,6 +56,7 @@ $router->group(['prefix' => 'v1'], function () use ($router) {
         $router->put('/reorder', 'PostController@reorder');
         $router->post('/metadata/extract', 'EditPostController@extractGalleryMetadata');
         $router->post('/{id}/ai/categorize', 'EditPostController@categorizeWithAi');
+        $router->post('/{id}/export', 'PostExportController@exportImages');
         $router->put('/{id}',                             'EditPostController@update');
         $router->delete('/{id}',                          'EditPostController@destroy');
         $router->put('/{id}/images/reorder',            'EditPostController@reorderImages');

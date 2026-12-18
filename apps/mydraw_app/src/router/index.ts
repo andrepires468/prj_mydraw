@@ -28,6 +28,7 @@ const EditPostView = () => import('@/views/EditPostView.vue')
 const PostView = () => import('@/views/PostView.vue')
 const AdminManagementView = () => import('@/views/AdminManagementView.vue')
 const PostReorderView = () => import('@/views/PostReorderView.vue')
+const PostExportView = () => import('@/views/PostExportView.vue')
 
 /** Hash history no WebView Capacitor evita 404 em refresh e assets locais. */
 const routerHistory = isNativePlatform() ? createWebHashHistory() : createWebHistory()
@@ -126,6 +127,13 @@ export const router = createRouter({
       path: '/admin/posts/:post_id(\\d+)/edit',
       name: 'edit-post',
       component: EditPostView,
+      props: true,
+      meta: { adminOnly: true },
+    },
+    {
+      path: '/admin/post/export/:post_id(\\d+)',
+      name: 'post-export',
+      component: PostExportView,
       props: true,
       meta: { adminOnly: true },
     },

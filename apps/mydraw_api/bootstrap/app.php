@@ -51,6 +51,7 @@ $app->configure('jwt');
 $app->configure('cache');
 $app->configure('database');
 $app->configure('filesystems');
+$app->configure('post_export');
 
 /*
 |--------------------------------------------------------------------------

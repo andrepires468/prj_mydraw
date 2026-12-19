@@ -250,6 +250,81 @@ class ImageMetadataExtractor
     }
 
     /**
+     * Remove termos do prompt positivo (lista de plataformas ex.: Civitai); negativo e parâmetros intactos.
+     *
+     * @param  list<string>  $bannedWords
+     */
+    public function sanitizeA1111PositivePromptBannedWords(string $full, array $bannedWords): ?string
+    {
+        if ($bannedWords === []) {
+            return null;
+        }
+
+        $parsed = $this->parseA1111Parameters($full);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $positive = $parsed['metadata_prompt'] ?? null;
+        if (!is_string($positive) || trim($positive) === '') {
+            return null;
+        }
+
+        $sanitized = $this->removeBannedWordsFromPromptText($positive, $bannedWords);
+        if ($sanitized === $positive) {
+            return null;
+        }
+
+        return $this->rebuildA1111ParametersText($parsed, $sanitized);
+    }
+
+    /**
+     * @param  list<string>  $bannedWords
+     */
+    private function removeBannedWordsFromPromptText(string $prompt, array $bannedWords): string
+    {
+        $sorted = $bannedWords;
+        usort($sorted, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        $out = $prompt;
+        foreach ($sorted as $word) {
+            $word = strtolower(trim($word));
+            if ($word === '') {
+                continue;
+            }
+            $pattern = '/\b'.preg_quote($word, '/').'\b/iu';
+            $out     = preg_replace($pattern, '', $out) ?? $out;
+        }
+
+        $out = preg_replace('/\(\s*(?::[0-9.]+)?\s*\)/u', '', $out) ?? $out;
+        $out = preg_replace('/\[[^\]]*:\s*[0-9.]+\s*\]/u', '', $out) ?? $out;
+        $out = preg_replace('/\s+/u', ' ', $out) ?? $out;
+        $out = preg_replace('/\s*,\s*,+/u', ', ', $out) ?? $out;
+        $out = preg_replace('/\s+,/u', ',', $out) ?? $out;
+
+        return trim($out, " \t\n\r\0\x0B,");
+    }
+
+    /**
+     * @param  array<string, mixed>  $parsed
+     */
+    private function rebuildA1111ParametersText(array $parsed, string $positive): string
+    {
+        $negative   = $parsed['metadata_negative_prompt'] ?? '';
+        $paramsLine = $parsed['metadata_raw']['params_line'] ?? '';
+        $full       = $parsed['metadata_raw']['parameters_full'] ?? '';
+        $hadNegative = is_string($full) && preg_match('/\bNegative prompt:\s*/i', str_replace(["\r\n", "\r"], "\n", $full));
+
+        if ($hadNegative) {
+            $negativeText = is_string($negative) ? $negative : '';
+
+            return trim($positive)."\n\nNegative prompt: ".$negativeText."\n".$paramsLine;
+        }
+
+        return trim($positive)."\n".$paramsLine;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function parseParameterKeyValues(string $paramsLine): array

@@ -28,6 +28,7 @@ const exportError = ref<string | null>(null)
 const exporting = ref(false)
 const stripMetadata = ref(false)
 const stripPrompts = ref(false)
+const stripPlatformBannedWords = ref(true)
 
 watch(stripMetadata, (enabled) => {
   if (enabled) {
@@ -155,6 +156,7 @@ async function runExport() {
     const { blob, filename } = await exportPostImages(postId, galleryIds, {
       stripMetadata: stripMetadata.value,
       stripPrompts: stripPrompts.value,
+      stripPlatformBannedWords: stripPlatformBannedWords.value,
     })
     triggerBrowserDownload(blob, filename)
   } catch (err: unknown) {
@@ -307,7 +309,9 @@ function closePictureViewer() {
                         ? ' without embedded creation metadata'
                         : stripPrompts
                           ? ' with prompts removed from embedded SD data'
-                          : ''
+                          : stripPlatformBannedWords
+                            ? ' with platform-flagged words removed from the positive prompt'
+                            : ''
                     }.`
               }}
             </p>
@@ -344,6 +348,26 @@ function closePictureViewer() {
                   Clears prompt text from Stable Diffusion PNG embeddings while
                   keeping model, sampler, steps, seed, and similar fields.
                   Original files and database records are not changed.
+                </span>
+              </span>
+            </label>
+            <label class="post-export-aside__option">
+              <input
+                v-model="stripPlatformBannedWords"
+                type="checkbox"
+                class="post-export-aside__checkbox"
+                :disabled="exporting || stripMetadata || stripPrompts"
+              />
+              <span class="post-export-aside__option-copy">
+                <span class="post-export-aside__option-title">
+                  Remove platform-flagged words from positive prompt
+                </span>
+                <span class="post-export-aside__option-hint">
+                  Strips terms that often trigger moderation on sites like
+                  Civitai (e.g. age-related wording) from the positive prompt
+                  only. Negative prompt, model, seed, and other parameters stay
+                  intact. List is configurable on the API via
+                  POST_EXPORT_PLATFORM_BANNED_WORDS.
                 </span>
               </span>
             </label>

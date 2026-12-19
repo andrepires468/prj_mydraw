@@ -43,6 +43,7 @@ async function parseExportErrorBlob(blob: Blob): Promise<Error> {
 export interface PostExportOptions {
   stripMetadata?: boolean
   stripPrompts?: boolean
+  stripPlatformBannedWords?: boolean
 }
 
 export async function exportPostImages(
@@ -53,6 +54,10 @@ export async function exportPostImages(
   const stripMetadata = options.stripMetadata === true
   const stripPrompts =
     !stripMetadata && options.stripPrompts === true
+  const stripPlatformBannedWords =
+    !stripMetadata
+    && !stripPrompts
+    && (options.stripPlatformBannedWords ?? true)
   try {
     const response = await http.post<Blob>(
       routes.posts.export(postId),
@@ -60,6 +65,7 @@ export async function exportPostImages(
         gallery_ids: galleryIds,
         strip_metadata: stripMetadata,
         strip_prompts: stripPrompts,
+        strip_platform_banned_words: stripPlatformBannedWords,
       },
       {
         responseType: 'blob',

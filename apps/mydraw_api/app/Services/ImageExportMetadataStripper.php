@@ -47,7 +47,31 @@ class ImageExportMetadataStripper
             return $binary;
         }
 
-        return $this->redactPngParameterPrompts($binary);
+        return $this->redactPngParameters(
+            $binary,
+            fn (string $text): ?string => $this->metadataExtractor->redactA1111Prompts($text),
+        );
+    }
+
+    /**
+     * Remove do prompt positivo termos bloqueados em plataformas (configurável via env).
+     */
+    public function stripPlatformBannedWords(string $binary): string
+    {
+        if (!$this->isPng($binary)) {
+            return $binary;
+        }
+
+        /** @var list<string> $words */
+        $words = config('post_export.platform_banned_words', []);
+        if ($words === []) {
+            return $binary;
+        }
+
+        return $this->redactPngParameters(
+            $binary,
+            fn (string $text): ?string => $this->metadataExtractor->sanitizeA1111PositivePromptBannedWords($text, $words),
+        );
     }
 
     private function isPng(string $binary): bool
@@ -55,7 +79,10 @@ class ImageExportMetadataStripper
         return strlen($binary) >= 8 && substr($binary, 0, 8) === "\x89PNG\r\n\x1a\n";
     }
 
-    private function redactPngParameterPrompts(string $binary): string
+    /**
+     * @param  callable(string): ?string  $redactor
+     */
+    private function redactPngParameters(string $binary, callable $redactor): string
     {
         $len = strlen($binary);
         if ($len < 8) {
@@ -79,11 +106,11 @@ class ImageExportMetadataStripper
 
             $replacement = null;
             if ($type === 'tEXt') {
-                $replacement = $this->redactParametersInTextChunkData($data);
+                $replacement = $this->redactParametersInTextChunkData($data, $redactor);
             } elseif ($type === 'zTXt') {
-                $replacement = $this->redactParametersInZtxtChunkData($data);
+                $replacement = $this->redactParametersInZtxtChunkData($data, $redactor);
             } elseif ($type === 'iTXt') {
-                $replacement = $this->redactParametersInItxtChunkData($data);
+                $replacement = $this->redactParametersInItxtChunkData($data, $redactor);
             }
 
             if ($replacement !== null) {
@@ -103,7 +130,10 @@ class ImageExportMetadataStripper
         return $changed ? $out : $binary;
     }
 
-    private function redactParametersInTextChunkData(string $data): ?string
+    /**
+     * @param  callable(string): ?string  $redactor
+     */
+    private function redactParametersInTextChunkData(string $data, callable $redactor): ?string
     {
         $null = strpos($data, "\0");
         if ($null === false) {
@@ -114,7 +144,7 @@ class ImageExportMetadataStripper
             return null;
         }
         $text = substr($data, $null + 1);
-        $redacted = $this->metadataExtractor->redactA1111Prompts($text);
+        $redacted = $redactor($text);
         if ($redacted === null || $redacted === $text) {
             return null;
         }
@@ -122,7 +152,10 @@ class ImageExportMetadataStripper
         return 'parameters'."\0".$redacted;
     }
 
-    private function redactParametersInZtxtChunkData(string $data): ?string
+    /**
+     * @param  callable(string): ?string  $redactor
+     */
+    private function redactParametersInZtxtChunkData(string $data, callable $redactor): ?string
     {
         $null = strpos($data, "\0");
         if ($null === false) {
@@ -141,7 +174,7 @@ class ImageExportMetadataStripper
         if ($text === false || $text === '') {
             return null;
         }
-        $redacted = $this->metadataExtractor->redactA1111Prompts($text);
+        $redacted = $redactor($text);
         if ($redacted === null || $redacted === $text) {
             return null;
         }
@@ -153,7 +186,10 @@ class ImageExportMetadataStripper
         return $keyword."\0".chr(0).$recompressed;
     }
 
-    private function redactParametersInItxtChunkData(string $data): ?string
+    /**
+     * @param  callable(string): ?string  $redactor
+     */
+    private function redactParametersInItxtChunkData(string $data, callable $redactor): ?string
     {
         $null = strpos($data, "\0");
         if ($null === false) {
@@ -199,7 +235,7 @@ class ImageExportMetadataStripper
             return null;
         }
 
-        $redacted = $this->metadataExtractor->redactA1111Prompts($text);
+        $redacted = $redactor($text);
         if ($redacted === null || $redacted === $text) {
             return null;
         }

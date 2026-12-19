@@ -32,6 +32,8 @@ class PostExportService
         $images = $this->resolveExportImages($post, $request->input('gallery_ids', []));
         $stripMetadata = $this->requestBoolean($request, 'strip_metadata');
         $stripPrompts = !$stripMetadata && $this->requestBoolean($request, 'strip_prompts');
+        $stripPlatformBannedWords = !$stripMetadata && !$stripPrompts
+            && $this->requestBoolean($request, 'strip_platform_banned_words', true);
 
         $disk = Storage::disk('s3');
         $tmpRoot = storage_path('app/tmp/post-export');
@@ -68,6 +70,8 @@ class PostExportService
                     $binary = $this->metadataStripper->strip($binary);
                 } elseif ($stripPrompts) {
                     $binary = $this->metadataStripper->stripPrompts($binary);
+                } elseif ($stripPlatformBannedWords) {
+                    $binary = $this->metadataStripper->stripPlatformBannedWords($binary);
                 }
                 file_put_contents($targetPath, $binary);
             }
@@ -218,9 +222,13 @@ class PostExportService
         @rmdir($dir);
     }
 
-    private function requestBoolean(Request $request, string $key): bool
+    private function requestBoolean(Request $request, string $key, bool $default = false): bool
     {
-        $raw = $request->input($key, false);
+        if (!$request->exists($key)) {
+            return $default;
+        }
+
+        $raw = $request->input($key);
         if (is_bool($raw)) {
             return $raw;
         }
